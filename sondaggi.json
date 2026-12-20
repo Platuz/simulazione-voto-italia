@@ -1,0 +1,9 @@
+{
+  "updated": "2026-12-16T12:00:00Z",
+  "source": "dati iniziali ricavati a mano dagli articoli Swg/Youtrend di dicembre 2026; vengono sostituiti dal primo aggiornamento automatico",
+  "polls": [
+    {"date":"2026-12-02","pollster":"Swg (seed)","fdi":28.1,"fi":7.2,"lega":5.7,"nm":1.2,"sind":1.0,"fn":6.0,"azione":3.2,"altre":2.3},
+    {"date":"2026-12-07","pollster":"Swg (seed)","fdi":28.4,"pd":20.1,"m5s":13.1,"avs":6.2,"fn":5.9,"azione":3.3,"altre":2.4},
+    {"date":"2026-12-14","pollster":"Swg (seed)","fdi":28.2,"fi":6.9,"lega":5.8,"nm":1.3,"sind":1.0,"pd":19.8,"m5s":13.4,"iv":2.2,"piueuropa":1.4,"altricsx":1.8,"fn":6.1}
+  ]
+}

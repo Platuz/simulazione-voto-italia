@@ -1,0 +1,409 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Simulatore voto Italia</title>
+<meta name="claude:search" content="Simulatore interattivo delle elezioni politiche italiane. Parte dai sondaggi di dicembre 2026, applica trend e incertezza, e stima con una simulazione Monte Carlo la probabilità che un'alleanza ottenga il premio di maggioranza e la maggioranza dei seggi alla Camera. Si possono cambiare percentuali, trend e alleanze. Simile a un modello di previsione elettorale.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: risultati a sinistra (colonna larga), controlli a destra; su telefono i risultati vengono prima. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --fg:#12171f; --muted:#5a6573; --line:#dce0e6; --field:#eef0f4;
+  --accent:#1d3f8a; --accent-ink:#ffffff;
+  --b1:#1f55b8; --b2:#c4392f; --b3:#178a6e; --b4:#6b7380; --b5:#b7791f; --b6:#7a4fb0;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1217; --surface:#161b22; --fg:#e7eaef; --muted:#98a2b0; --line:#262d38; --field:#1d232c;
+    --accent:#7aa2f0; --accent-ink:#0e1217;
+    --b1:#6d9cf0; --b2:#ef7a6e; --b3:#43c2a0; --b4:#98a2b0; --b5:#e0aa55; --b6:#b490e6;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1217; --surface:#161b22; --fg:#e7eaef; --muted:#98a2b0; --line:#262d38; --field:#1d232c;
+  --accent:#7aa2f0; --accent-ink:#0e1217;
+  --b1:#6d9cf0; --b2:#ef7a6e; --b3:#43c2a0; --b4:#98a2b0; --b5:#e0aa55; --b6:#b490e6;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font:15px/1.5 var(--font-body);
+  padding-block:28px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-head);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.05rem;font-weight:600;letter-spacing:-.005em}
+.lead{color:var(--muted);max-width:62ch;margin:.6rem 0 0}
+.eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+header{display:flex;flex-direction:column;gap:.3rem;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:20px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+.panel > h2{margin-bottom:12px}
+.verdict{border-color:var(--accent)}
+.verdict .big{font-family:var(--font-head);font-size:clamp(1.35rem,3.2vw,1.8rem);font-weight:700;letter-spacing:-.015em;line-height:1.2;margin:.2rem 0 .5rem;text-wrap:balance}
+.verdict p{margin:0;color:var(--muted)}
+.disc{font-size:.8rem;color:var(--muted);margin-top:10px}
+.prow,.phead{display:grid;grid-template-columns:minmax(0,8.5rem) minmax(0,1fr) 3.2rem 3.2rem;gap:10px;align-items:center}
+.phead{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.phead span:nth-child(n+3),.pnum{text-align:right}
+.prow{padding:9px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.pname{display:flex;align-items:center;gap:8px;font-weight:500;min-width:0}
+.dot{width:10px;height:10px;border-radius:3px;flex:none}
+.pbar{height:10px;background:var(--field);border-radius:5px;overflow:hidden}
+.pbar span{display:block;height:100%;border-radius:5px;transition:width .25s ease}
+.pnum{font-variant-numeric:tabular-nums;font-weight:600}
+.pnum.sub{color:var(--muted);font-weight:500}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:middle}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right}
+tr.hl td{font-weight:600}
+tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--accent);padding-left:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+svg.chart{width:100%;height:auto;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+button.chip{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.chip:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.ctl{display:grid;gap:4px;font-size:.85rem}
+.ctl .row{display:flex;justify-content:space-between;gap:10px}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600}
+.hint{color:var(--muted);font-size:.78rem}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=number],select{font:inherit;font-size:.9rem;background:var(--field);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:5px 6px;min-width:0}
+input[type=number]{width:4.4rem;font-variant-numeric:tabular-nums}
+select{max-width:9.5rem}
+.sliders{display:grid;gap:14px;margin:16px 0}
+.ptable{min-width:440px}
+.ptable td:first-child{font-size:.85rem;padding-right:8px}
+.sumrow td{font-size:.8rem;color:var(--muted);border-bottom:0}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;font-size:.9rem}
+.adv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.notes{margin-top:20px}
+.notes ul{margin:.5rem 0 0;padding-left:1.1rem;display:grid;gap:.4rem;color:var(--muted);font-size:.9rem}
+.notes a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.pbar span{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Politiche · dati di metà dicembre 2026</span>
+    <h1>Simulatore voto Italia</h1>
+    <p class="lead">Parte dai sondaggi, aggiunge trend e incertezza, applica la nuova legge elettorale e simula 20.000 elezioni. Cambia i numeri o le alleanze e guarda chi ha più probabilità di governare.</p>
+  </header>
+
+  <main class="grid">
+    <div class="stack" aria-live="polite">
+      <section class="panel verdict" id="verdict"></section>
+      <section class="panel">
+        <h2>Probabilità per alleanza</h2>
+        <div class="phead"><span>Alleanza</span><span></span><span>Maggioranza</span><span>Premio</span></div>
+        <div id="probs"></div>
+        <p class="disc">Maggioranza: almeno 201 seggi su 400 alla Camera. Premio: la coalizione supera la soglia dei voti validi e riceve i seggi aggiuntivi.</p>
+      </section>
+      <section class="panel">
+        <h2>Voti e seggi attesi</h2>
+        <div class="tablewrap"><table id="stats"></table></div>
+      </section>
+      <section class="panel">
+        <h2>Distribuzione dei voti per alleanza</h2>
+        <div class="legend" id="legend"></div>
+        <svg class="chart" id="chart" viewBox="0 0 640 250" role="img" aria-label="Distribuzione simulata della quota di voti per alleanza"></svg>
+      </section>
+      <section class="panel">
+        <h2>Confronto tra scenari di alleanza</h2>
+        <p class="hint" style="margin:-6px 0 10px">Stessi numeri e impostazioni, alleanze diverse. Probabilità di avere la maggioranza dei seggi.</p>
+        <div class="tablewrap"><table id="scen"></table></div>
+      </section>
+    </div>
+
+    <aside class="stack">
+      <section class="panel">
+        <h2>Scenari di alleanza</h2>
+        <div class="chips" id="presets" role="group" aria-label="Scenari di alleanza"></div>
+        <div class="sliders">
+          <label class="ctl" for="months"><span class="row"><span>Mesi al voto</span><output id="o_months"></output></span>
+            <input type="range" id="months" min="1" max="15" step="1" value="10">
+            <span class="hint">Più mesi, più incertezza e più spazio al trend.</span></label>
+          <label class="ctl" for="persist"><span class="row"><span>Quanto dura il trend</span><output id="o_persist"></output></span>
+            <input type="range" id="persist" min="0" max="100" step="5" value="25">
+            <span class="hint">0% ignora il trend, 100% lo proietta per intero fino al voto.</span></label>
+          <label class="ctl" for="unc"><span class="row"><span>Incertezza dei sondaggi</span><output id="o_unc"></output></span>
+            <input type="range" id="unc" min="0.5" max="2" step="0.1" value="1">
+            <span class="hint">1× = errore tipico. Alza il valore per un esito più aperto.</span></label>
+        </div>
+        <h2 style="margin-bottom:8px">Partiti</h2>
+        <div class="tablewrap">
+          <table class="ptable" id="ptable"></table>
+        </div>
+        <p class="hint" style="margin:8px 0 0">% sui voti validi, trend in punti al mese. Il totale viene riportato a 100 prima della simulazione.</p>
+        <details>
+          <summary>Regole elettorali</summary>
+          <div class="adv">
+            <label class="ctl" for="bonusThr"><span>Soglia premio (%)</span><input type="number" id="bonusThr" value="42" step="0.5" min="30" max="60"></label>
+            <label class="ctl" for="bonus"><span>Seggi di premio</span><input type="number" id="bonus" value="70" step="1" min="0" max="150"></label>
+            <label class="ctl" for="cap"><span>Tetto seggi vincitore</span><input type="number" id="cap" value="220" step="1" min="150" max="300"></label>
+            <label class="ctl" for="listThr"><span>Sbarramento liste (%)</span><input type="number" id="listThr" value="3" step="0.5" min="0" max="8"></label>
+            <label class="ctl" for="coalThr"><span>Sbarramento coalizioni (%)</span><input type="number" id="coalThr" value="10" step="0.5" min="0" max="20"></label>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </main>
+
+  <section class="panel notes">
+    <h2>Come funziona e cosa non fa</h2>
+    <ul>
+      <li>I valori iniziali sono approssimati dalle medie e dai sondaggi Swg e Youtrend/Agi pubblicati tra il 2 e il 16 dicembre 2026. Il trend per partito è una stima dalle variazioni recenti. Modifica tutto liberamente.</li>
+      <li>Ogni simulazione sposta le quote di ogni partito secondo trend e incertezza, con uno scarto comune a tutta l'alleanza e uno proprio di ogni lista, poi riporta il totale a 100.</li>
+      <li>Legge elettorale (approvata l'8 ottobre 2026): proporzionale con premio di 70 seggi alla Camera a chi supera il 42% dei voti validi, con tetto a 220 seggi. Non è previsto il ballottaggio. Le soglie di sbarramento sono quelle riportate dalla stampa e vanno verificate sul testo.</li>
+      <li>Semplificazioni: si simula solo la Camera con 400 seggi, senza circoscrizioni, Estero e Senato (eletto su base regionale). Astensione e indecisi sono fuori dal modello.</li>
+      <li>Un sondaggio non è un voto e il modello non è una previsione ufficiale. Il risultato dipende soprattutto dalle alleanze che scegli e dai numeri che inserisci.</li>
+    </ul>
+    <p class="hint" style="margin:12px 0 0">Fonti:
+      <a href="https://quifinanza.it/politica/sondaggi-politici-16-dicembre-2026/1028195/">QuiFinanza, sondaggi del 16 dicembre 2026</a> ·
+      <a href="https://quifinanza.it/politica/sondaggi-politici-12-dicembre-2026/1027794/amp/">QuiFinanza, Supermedia del 12 dicembre</a> ·
+      <a href="https://www.italiaoggi.it/economia-e-politica/attualita/la-terza-repubblica-puo-attendere-la-nuova-legge-elettorale-ma-non-centra-lobiettivo-della-stabilita-v46ysjc2">ItaliaOggi sulla nuova legge</a> ·
+      <a href="https://ildiritto.it/amministrativo/riforma-del-sistema-elettorale/">Il Diritto, riforma 2026</a>
+    </p>
+  </section>
+</div>
+
+<script>
+// ENGINE START
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function makeNormal(rng){let spare=null;return function(){if(spare!==null){const s=spare;spare=null;return s}let u=0;while(u===0)u=rng();const v=rng();const r=Math.sqrt(-2*Math.log(u));spare=r*Math.sin(2*Math.PI*v);return r*Math.cos(2*Math.PI*v)}}
+const BLOC_LABELS={A:'Centrodestra',B:'Campo largo',C:'Centro'};
+const SEATS=400;
+function simulate(parties,s,N,seed,full){
+  const n=parties.length, keys=[], keyOf=[];
+  parties.forEach(p=>{const k=p.bloc==='S'?'S:'+p.short:p.bloc;let i=keys.indexOf(k);if(i<0){keys.push(k);i=keys.length-1}keyOf.push(i)});
+  const K=keys.length;
+  const labels=keys.map(k=>k.startsWith('S:')?k.slice(2):BLOC_LABELS[k]);
+  const size=new Array(K).fill(0);keyOf.forEach(k=>size[k]++);
+  const rng=mulberry32(seed), norm=makeNormal(rng);
+  const m=s.months, sb=s.unc*(0.025+0.008*Math.sqrt(m)), sip=s.unc*(0.02+0.008*Math.sqrt(m));
+  const base=parties.map(p=>Math.max(0.05,p.v+p.t*m*s.persist));
+  const idio=base.map(b=>sip*(1+4/(b+2)));
+  const major=Math.floor(SEATS/2)+1;
+  const V=full?Array.from({length:K},()=>new Float32Array(N)):null;
+  const ST=full?Array.from({length:K},()=>new Float32Array(N)):null;
+  const bonusCnt=new Array(K).fill(0), majCnt=new Array(K).fill(0);
+  let hung=0;
+  const x=new Float64Array(n), vb=new Float64Array(K), ev=new Float64Array(K), st=new Float64Array(K), eps=new Float64Array(K), el=new Uint8Array(n);
+  for(let it=0;it<N;it++){
+    for(let k=0;k<K;k++)eps[k]=sb*norm();
+    let tot=0;
+    for(let i=0;i<n;i++){x[i]=Math.max(0,base[i]*(1+eps[keyOf[i]])*(1+idio[i]*norm()));tot+=x[i]}
+    vb.fill(0);ev.fill(0);
+    for(let i=0;i<n;i++){x[i]*=100/tot;vb[keyOf[i]]+=x[i]}
+    let E=0;
+    for(let i=0;i<n;i++){const k=keyOf[i];el[i]=(x[i]>=s.listThr&&(size[k]<2||vb[k]>=s.coalThr))?1:0;if(el[i]){E+=x[i];ev[k]+=x[i]}}
+    let best=-1;
+    for(let k=0;k<K;k++){if(ev[k]>0&&vb[k]>=s.bonusThr&&(best<0||vb[k]>vb[best]))best=k}
+    const pool=best>=0?SEATS-s.bonus:SEATS;
+    for(let k=0;k<K;k++)st[k]=E>0?pool*ev[k]/E:0;
+    if(best>=0){
+      const win=Math.min(s.cap,st[best]+s.bonus);
+      let others=0;for(let k=0;k<K;k++)if(k!==best)others+=st[k];
+      const scale=others>0?(SEATS-win)/others:0;
+      for(let k=0;k<K;k++)if(k!==best)st[k]*=scale;
+      st[best]=win;bonusCnt[best]++;
+    }
+    let maj=-1;
+    for(let k=0;k<K;k++)if(st[k]>=major){maj=k;break}
+    if(maj>=0)majCnt[maj]++;else hung++;
+    if(full){for(let k=0;k<K;k++){V[k][it]=vb[k];ST[k][it]=st[k]}}
+  }
+  const res={keys,labels,K,N,pBonus:bonusCnt.map(c=>c/N),pMaj:majCnt.map(c=>c/N),pHung:hung/N,V,ST};
+  if(full){
+    const q=(a,p)=>a[Math.min(a.length-1,Math.floor(p*a.length))];
+    res.sortedV=V.map(a=>Float32Array.from(a).sort());
+    res.sortedS=ST.map(a=>Float32Array.from(a).sort());
+    res.vq=res.sortedV.map(a=>[q(a,.1),q(a,.5),q(a,.9),q(a,.01),q(a,.99)]);
+    res.sq=res.sortedS.map(a=>[q(a,.1),q(a,.5),q(a,.9)]);
+  }
+  return res;
+}
+// ENGINE END
+
+const PARTIES=[
+ {name:'Fratelli d’Italia',short:'FdI',v:28.2,t:-0.3},
+ {name:'Forza Italia',short:'Forza Italia',v:6.9,t:-0.1},
+ {name:'Lega',short:'Lega',v:5.8,t:0},
+ {name:'Noi Moderati',short:'Noi Moderati',v:1.3,t:0.1},
+ {name:'Sindaci d’Italia / Sud chiama Nord',short:'Sindaci d’Italia',v:1.0,t:0},
+ {name:'Partito Democratico',short:'PD',v:19.8,t:-0.3},
+ {name:'Movimento 5 Stelle',short:'M5S',v:13.4,t:0.7},
+ {name:'Alleanza Verdi e Sinistra',short:'AVS',v:6.1,t:0},
+ {name:'Italia Viva / Casa Riformista',short:'Italia Viva',v:2.2,t:0},
+ {name:'+Europa',short:'+Europa',v:1.4,t:0},
+ {name:'Altri di centrosinistra',short:'Altri centrosinistra',v:1.8,t:0},
+ {name:'Futuro Nazionale (Vannacci)',short:'Futuro Nazionale',v:6.1,t:0.2},
+ {name:'Azione / Il Centro',short:'Azione',v:3.3,t:0.2},
+ {name:'Altre liste',short:'Altre liste',v:2.4,t:0}
+];
+const PRESETS=[
+ {id:'oggi',name:'Stato attuale',blocs:'AAAAABBBBBBSSS'},
+ {id:'fn',name:'Vannacci nel centrodestra',blocs:'AAAAABBBBBBASS'},
+ {id:'azcl',name:'Azione nel campo largo',blocs:'AAAAABBBBBBSBS'},
+ {id:'terzo',name:'Terzo polo Azione + Italia Viva',blocs:'AAAAABBBCBBSCS'},
+ {id:'nom5s',name:'M5S corre da solo',blocs:'AAAAABSBBBBSSS'}
+];
+const BLOC_OPTS=[['A','Centrodestra'],['B','Campo largo'],['C','Centro'],['S','Da solo']];
+const $=id=>document.getElementById(id);
+const nf=(d)=>new Intl.NumberFormat('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d});
+const f1=nf(1), f0=nf(0);
+const pct=p=>p>=0.995?'>99%':p<0.005?'<1%':Math.round(p*100)+'%';
+
+// build controls
+(function build(){
+  const t=$('ptable');
+  let h='<thead><tr><th>Partito</th><th class="num">%</th><th class="num">Trend</th><th>Alleanza</th></tr></thead><tbody>';
+  PARTIES.forEach((p,i)=>{
+    h+=`<tr><td><label for="v${i}">${p.name}</label></td>
+      <td class="num"><input type="number" id="v${i}" value="${p.v}" step="0.1" min="0" max="60" aria-label="Percentuale ${p.short}"></td>
+      <td class="num"><input type="number" id="t${i}" value="${p.t}" step="0.1" min="-3" max="3" aria-label="Trend mensile ${p.short}"></td>
+      <td><select id="b${i}" aria-label="Alleanza ${p.short}">${BLOC_OPTS.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select></td></tr>`;
+  });
+  h+='<tr class="sumrow"><td>Totale</td><td class="num" id="sumv"></td><td></td><td></td></tr></tbody>';
+  t.innerHTML=h;
+  $('presets').innerHTML=PRESETS.map(p=>`<button type="button" class="chip" data-id="${p.id}" aria-pressed="false">${p.name}</button>`).join('')+'<button type="button" class="chip" data-id="custom" aria-pressed="false" disabled>Personalizzato</button>';
+  PRESETS[0].blocs.split('').forEach((b,i)=>{$('b'+i).value=b});
+})();
+
+function readState(){
+  const parties=PARTIES.map((p,i)=>({short:p.short,name:p.name,v:Math.max(0,parseFloat($('v'+i).value)||0),t:parseFloat($('t'+i).value)||0,bloc:$('b'+i).value}));
+  const num=(id,d)=>{const x=parseFloat($(id).value);return isFinite(x)?x:d};
+  const s={months:+$('months').value,persist:+$('persist').value/100,unc:+$('unc').value,
+    bonusThr:num('bonusThr',42),bonus:num('bonus',70),cap:num('cap',220),listThr:num('listThr',3),coalThr:num('coalThr',10)};
+  return {parties,s};
+}
+function applyPreset(id){
+  const p=PRESETS.find(x=>x.id===id);if(!p)return;
+  p.blocs.split('').forEach((b,i)=>{$('b'+i).value=b});
+}
+function currentBlocs(){return PARTIES.map((_,i)=>$('b'+i).value).join('')}
+
+const COLORS=['var(--b1)','var(--b2)','var(--b3)','var(--b4)','var(--b5)','var(--b6)'];
+function colorFor(res,k){
+  const key=res.keys[k];
+  if(key==='A')return COLORS[0];
+  if(key==='B')return COLORS[1];
+  if(key==='C')return COLORS[2];
+  const solo=res.keys.filter(x=>x.startsWith('S:'));
+  return COLORS[3+(solo.indexOf(key)%3)];
+}
+
+function render(){
+  const {parties,s}=readState();
+  const total=parties.reduce((a,p)=>a+p.v,0);
+  $('sumv').textContent=f1.format(total);
+  $('o_months').textContent=s.months+(s.months===1?' mese':' mesi');
+  $('o_persist').textContent=Math.round(s.persist*100)+'%';
+  $('o_unc').textContent=f1.format(s.unc)+'×';
+  const cur=currentBlocs();
+  const match=PRESETS.find(p=>p.blocs===cur);
+  document.querySelectorAll('#presets .chip').forEach(b=>{
+    const on=match?b.dataset.id===match.id:b.dataset.id==='custom';
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
+
+  const N=20000;
+  const res=simulate(parties,s,N,20261218,true);
+  const mean=res.V.map(a=>{let t=0;for(let i=0;i<a.length;i++)t+=a[i];return t/a.length});
+  const shown=[...res.keys.keys()].filter(k=>mean[k]>=3||res.pMaj[k]>0.005||res.pBonus[k]>0.005).sort((a,b)=>mean[b]-mean[a]);
+
+  // verdict
+  const top=[...shown].sort((a,b)=>res.pMaj[b]-res.pMaj[a])[0];
+  let head,sub;
+  if(res.pHung>=res.pMaj[top]){
+    head=`Nessuna maggioranza chiara: ${pct(res.pHung)} dei casi`;
+    sub=`${res.labels[top]} è l'alleanza con più possibilità: ${pct(res.pMaj[top])} di maggioranza, ${pct(res.pBonus[top])} di ottenere il premio.`;
+  }else{
+    head=`${res.labels[top]} in vantaggio: ${pct(res.pMaj[top])} di avere la maggioranza`;
+    sub=`Premio di maggioranza nel ${pct(res.pBonus[top])} dei casi. Nessuna maggioranza nel ${pct(res.pHung)}.`;
+  }
+  $('verdict').innerHTML=`<span class="eyebrow">Esito più probabile con ${s.months} ${s.months===1?'mese':'mesi'} al voto</span><div class="big">${head}</div><p>${sub}</p><p class="disc">Simulazione su ${f0.format(N)} elezioni con le alleanze scelte. Non è una previsione ufficiale.</p>`;
+
+  // probabilities
+  $('probs').innerHTML=shown.map(k=>`<div class="prow"><div class="pname"><i class="dot" style="background:${colorFor(res,k)}"></i><span>${res.labels[k]}</span></div>
+    <div class="pbar" aria-hidden="true"><span style="width:${(res.pMaj[k]*100).toFixed(1)}%;background:${colorFor(res,k)}"></span></div>
+    <div class="pnum">${pct(res.pMaj[k])}</div><div class="pnum sub">${pct(res.pBonus[k])}</div></div>`).join('')
+    +`<div class="prow"><div class="pname"><i class="dot" style="background:var(--muted)"></i><span>Nessuna maggioranza</span></div><div class="pbar" aria-hidden="true"><span style="width:${(res.pHung*100).toFixed(1)}%;background:var(--muted)"></span></div><div class="pnum">${pct(res.pHung)}</div><div class="pnum sub"></div></div>`;
+
+  // stats
+  $('stats').innerHTML='<thead><tr><th>Alleanza</th><th class="num">Voti mediani</th><th class="num">Intervallo 80%</th><th class="num">Seggi mediani</th><th class="num">Intervallo 80%</th></tr></thead><tbody>'
+    +shown.map(k=>{const v=res.vq[k],q=res.sq[k];return `<tr><td><i class="dot" style="display:inline-block;margin-right:8px;background:${colorFor(res,k)}"></i>${res.labels[k]}</td><td class="num">${f1.format(v[1])}%</td><td class="num">${f1.format(v[0])}–${f1.format(v[2])}%</td><td class="num">${f0.format(q[1])}</td><td class="num">${f0.format(q[0])}–${f0.format(q[2])}</td></tr>`}).join('')+'</tbody>';
+
+  drawChart(res,shown.filter(k=>mean[k]>=8),s.bonusThr);
+  scenarios(parties,s,cur);
+}
+
+function drawChart(res,ks,thr){
+  const svg=$('chart');
+  $('legend').innerHTML=ks.map(k=>`<span><i class="dot" style="background:${colorFor(res,k)}"></i>${res.labels[k]}</span>`).join('');
+  if(!ks.length){svg.innerHTML='';return}
+  const W=640,H=250,pl=12,pr=12,pt=22,pb=30,bw=0.25;
+  let lo=Math.min(...ks.map(k=>res.vq[k][3]))-2,hi=Math.max(...ks.map(k=>res.vq[k][4]))+2;
+  lo=Math.floor(Math.min(lo,thr-3));hi=Math.ceil(Math.max(hi,thr+3));
+  const nb=Math.ceil((hi-lo)/bw);
+  const dens=ks.map(k=>{
+    const c=new Float64Array(nb);const a=res.V[k];
+    for(let i=0;i<a.length;i++){const b=Math.floor((a[i]-lo)/bw);if(b>=0&&b<nb)c[b]++}
+    const w=[1,2,3,4,5,4,3,2,1],ws=25,o=new Float64Array(nb);
+    for(let i=0;i<nb;i++){let t=0;for(let j=-4;j<=4;j++){const q=i+j;if(q>=0&&q<nb)t+=c[q]*w[j+4]}o[i]=t/ws/a.length}
+    return o;
+  });
+  const ymax=Math.max(...dens.map(d=>Math.max(...d)));
+  const X=v=>pl+(v-lo)/(hi-lo)*(W-pl-pr);
+  const Y=d=>pt+(H-pt-pb)*(1-d/ymax*0.95);
+  const base=H-pb;
+  let out='';
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5){
+    out+=`<line x1="${X(v)}" x2="${X(v)}" y1="${pt}" y2="${base}" style="stroke:var(--line)" stroke-width="1"/><text x="${X(v)}" y="${H-10}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${v}%</text>`;
+  }
+  ks.forEach((k,idx)=>{
+    const d=dens[idx];let p=`M${X(lo)},${base}`;
+    for(let i=0;i<nb;i++)p+=` L${X(lo+(i+.5)*bw).toFixed(1)},${Y(d[i]).toFixed(1)}`;
+    p+=` L${X(hi)},${base} Z`;
+    out+=`<path d="${p}" style="fill:${colorFor(res,k)};stroke:${colorFor(res,k)}" fill-opacity=".2" stroke-width="2" stroke-linejoin="round"/>`;
+  });
+  out+=`<line x1="${X(thr)}" x2="${X(thr)}" y1="${pt-6}" y2="${base}" style="stroke:var(--fg)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${X(thr)+6}" y="${pt+4}" font-size="11" font-weight="600" style="fill:var(--fg)">Premio da ${f1.format(thr).replace(',0','')}%</text>`;
+  out+=`<line x1="${pl}" x2="${W-pr}" y1="${base}" y2="${base}" style="stroke:var(--muted)" stroke-width="1"/>`;
+  svg.innerHTML=out;
+}
+
+function scenarios(parties,s,cur){
+  const rows=PRESETS.map(p=>{
+    const ps=parties.map((q,i)=>({...q,bloc:p.blocs[i]}));
+    const r=simulate(ps,s,5000,11,false);
+    let a=0,b=0,o=0;
+    r.keys.forEach((key,k)=>{if(key==='A')a=r.pMaj[k];else if(key==='B')b=r.pMaj[k];else o+=r.pMaj[k]});
+    const vals=[a,b,o,r.pHung];
+    return {p,vals,max:Math.max(...vals)};
+  });
+  $('scen').innerHTML='<thead><tr><th>Scenario</th><th class="num">Centrodestra</th><th class="num">Campo largo</th><th class="num">Altri</th><th class="num">Nessuna</th></tr></thead><tbody>'
+   +rows.map(r=>`<tr class="${r.p.blocs===cur?'cur':''}"><td>${r.p.name}</td>${r.vals.map(v=>`<td class="num" style="${v===r.max&&v>0?'font-weight:700':'font-weight:400'}">${pct(v)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+}
+
+let timer=null;
+function schedule(){clearTimeout(timer);timer=setTimeout(render,60)}
+document.addEventListener('input',e=>{if(e.target.matches('input,select'))schedule()});
+document.addEventListener('change',e=>{if(e.target.matches('select'))schedule()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button.chip');if(!b||b.dataset.id==='custom')return;applyPreset(b.dataset.id);render()});
+render();
+</script>
+
+</body></html>
