@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30T13:25:30Z",
+ "updated": "2026-12-31T13:40:40Z",
  "source": "https://en.wikipedia.org/wiki/Opinion_polling_for_the_next_Italian_general_election",
  "polls": [
   {
@@ -412,6 +412,22 @@
    "piueuropa": 1.3,
    "nm": 1.2,
    "fn": 5.8,
+   "altre": 6.0
+  },
+  {
+   "date": "2026-12-31",
+   "pollster": "Doppia Cifra",
+   "fdi": 27.8,
+   "pd": 20.3,
+   "m5s": 12.9,
+   "lega": 5.6,
+   "fi": 7.2,
+   "azione": 3.1,
+   "iv": 2.4,
+   "avs": 6.3,
+   "piueuropa": 1.3,
+   "nm": 1.2,
+   "fn": 5.9,
    "altre": 6.0
   }
  ]
